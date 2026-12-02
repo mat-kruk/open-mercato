@@ -663,6 +663,21 @@ const dateOnlySchema = z
     message: "invalid_date",
   });
 
+// Create coerces any date or ISO date-time (data/validators.ts), so update
+// accepts both too: a calendar day keeps its UTC-midnight storage, and a
+// date-time keeps the time a create stored.
+const isoDateTimeSchema = z.string().datetime({ offset: true });
+
+const documentDateSchema = z
+  .string()
+  .trim()
+  .refine(
+    (value) =>
+      dateOnlySchema.safeParse(value).success ||
+      isoDateTimeSchema.safeParse(value).success,
+    { message: "invalid_date" },
+  );
+
 const addressSnapshotSchema = z
   .record(z.string(), z.unknown())
   .nullable()
@@ -701,8 +716,8 @@ const documentUpdateFieldsSchema = z
     fulfillmentStatusEntryId: z.string().uuid().nullable().optional(),
     channelId: z.string().uuid().nullable().optional(),
     statusEntryId: z.string().uuid().nullable().optional(),
-    placedAt: z.union([dateOnlySchema, z.null()]).optional(),
-    expectedDeliveryAt: z.union([dateOnlySchema, z.null()]).optional(),
+    placedAt: z.union([documentDateSchema, z.null()]).optional(),
+    expectedDeliveryAt: z.union([documentDateSchema, z.null()]).optional(),
     shippingAddressId: z.string().uuid().nullable().optional(),
     billingAddressId: z.string().uuid().nullable().optional(),
     shippingAddressSnapshot: addressSnapshotSchema,
